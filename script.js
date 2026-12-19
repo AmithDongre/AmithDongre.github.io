@@ -2,14 +2,22 @@
 const hamburger = document.getElementById("hamburger");
 const navLinks = document.getElementById("navLinks");
 
+function setMenu(open) {
+    navLinks.classList.toggle("active", open);
+    hamburger.setAttribute("aria-expanded", String(open));
+    hamburger.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+}
+
 hamburger.addEventListener("click", () => {
-    navLinks.classList.toggle("active");
+    setMenu(!navLinks.classList.contains("active"));
 });
 
 document.querySelectorAll(".nav-links a").forEach(link => {
-    link.addEventListener("click", () => {
-        navLinks.classList.remove("active");
-    });
+    link.addEventListener("click", () => setMenu(false));
+});
+
+document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") setMenu(false);
 });
 
 /* ===== THEME TOGGLE ===== */
@@ -19,8 +27,9 @@ const themeIcon = document.getElementById("themeIcon");
 const moonSVG = `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>`;
 const sunSVG  = `<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>`;
 
-if (localStorage.getItem("theme") === "light") {
-    document.body.classList.add("light");
+// The "light" class is applied by a small inline script in index.html
+// (prevents a dark flash on load); here we only sync the icon.
+if (document.body.classList.contains("light")) {
     themeIcon.innerHTML = sunSVG;
 }
 
@@ -28,18 +37,27 @@ toggle.addEventListener("click", () => {
     document.body.classList.toggle("light");
     const isLight = document.body.classList.contains("light");
     themeIcon.innerHTML = isLight ? sunSVG : moonSVG;
-    localStorage.setItem("theme", isLight ? "light" : "dark");
+    try { localStorage.setItem("theme", isLight ? "light" : "dark"); } catch (e) {}
 });
 
 /* ===== SCROLL PROGRESS BAR ===== */
 const progressBar = document.getElementById("scrollProgress");
 
-window.addEventListener("scroll", () => {
-    const scrollTop = window.scrollY;
+let progressTicking = false;
+
+function updateProgress() {
     const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-    const progress = (scrollTop / docHeight) * 100;
+    const progress = docHeight > 0 ? (window.scrollY / docHeight) * 100 : 0;
     progressBar.style.width = progress + "%";
-});
+    progressTicking = false;
+}
+
+window.addEventListener("scroll", () => {
+    if (!progressTicking) {
+        progressTicking = true;
+        requestAnimationFrame(updateProgress);
+    }
+}, { passive: true });
 
 /* ===== ACTIVE NAV LINK ON SCROLL ===== */
 const sections = document.querySelectorAll("section[id]");
@@ -69,17 +87,16 @@ sections.forEach(section => sectionObserver.observe(section));
 /* ===== SCROLL REVEAL ===== */
 const reveals = document.querySelectorAll(".reveal");
 
-const revealOnScroll = () => {
-    const trigger = window.innerHeight - 100;
-    reveals.forEach(section => {
-        if (section.getBoundingClientRect().top < trigger) {
-            section.classList.add("active");
+const revealObserver = new IntersectionObserver((entries, observer) => {
+    entries.forEach(entry => {
+        if (entry.isIntersecting) {
+            entry.target.classList.add("active");
+            observer.unobserve(entry.target); // done with this section
         }
     });
-};
+}, { rootMargin: "0px 0px -100px 0px", threshold: 0 });
 
-window.addEventListener("scroll", revealOnScroll);
-revealOnScroll();
+reveals.forEach(section => revealObserver.observe(section));
 
 /* ===== TYPING ANIMATION ===== */
 const phrases = [
@@ -119,5 +136,9 @@ function type() {
     setTimeout(type, delay);
 }
 
-// Start after a short initial delay
-setTimeout(type, 600);
+// Respect "reduce motion" setting: show one phrase, no animation
+if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    typingEl.textContent = phrases[0];
+} else {
+    setTimeout(type, 600); // start after a short initial delay
+}
