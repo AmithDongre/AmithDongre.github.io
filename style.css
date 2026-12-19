@@ -107,6 +107,9 @@ header {
     display: none;
     cursor: pointer;
     color: #94a3b8;
+    background: none;
+    border: none;
+    padding: 0;
 }
 
 .hamburger svg { width: 26px; height: 26px; }
@@ -880,4 +883,24 @@ body.light .contact-card { background: #ffffff; }
     .contact-cards { flex-direction: column; }
     .featured-links { flex-direction: column; }
     .link-demo, .link-github { justify-content: center; }
+}
+
+/* ===== ACCESSIBILITY ===== */
+a:focus-visible,
+button:focus-visible {
+    outline: 2px solid #38bdf8;
+    outline-offset: 3px;
+    border-radius: 4px;
+}
+
+body.light a:focus-visible,
+body.light button:focus-visible {
+    outline-color: #0284c7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .orb, .cursor { animation: none; }
+    .reveal { opacity: 1; transform: none; transition: none; }
+    * { transition-duration: 0.01ms !important; }
 }
